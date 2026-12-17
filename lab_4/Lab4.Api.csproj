@@ -15,4 +15,10 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 
+     <ItemGroup>
+  <Compile Remove="Lab4.LoadTester\**" />
+  <Content Remove="Lab4.LoadTester\**" />
+  <None Remove="Lab4.LoadTester\**" />
+</ItemGroup>
+
 </Project>
