@@ -3,11 +3,17 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddDbContextFactory<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+// Scoped AppDbContext для решти коду створюється через фабрику
+builder.Services.AddScoped(sp =>
+    sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext());
 
 builder.Services.AddScoped<Lab4.Api.Services.DiagnosticsService>();
 builder.Services.AddScoped<Lab4.Api.Services.TokenService>();
+
+builder.Services.AddScoped<Lab4.Api.Services.SafeTokenService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

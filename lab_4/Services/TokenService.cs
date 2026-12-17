@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lab4.Api.Services;
 
-public enum IssueStatus { Issued, QuotaExceeded, UserNotFound }
+public enum IssueStatus { Issued, QuotaExceeded, UserNotFound, Busy }
 
-public record IssueResult(IssueStatus Status, Guid? TokenId, int ActiveSeen);
+public record IssueResult(IssueStatus Status, Guid? TokenId, int ActiveSeen, int Attempts = 1);
 
 public class TokenService
 {

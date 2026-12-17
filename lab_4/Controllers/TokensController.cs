@@ -9,8 +9,13 @@ namespace Lab4.Api.Controllers;
 public class TokensController : ControllerBase
 {
     private readonly TokenService _tokens;
+    private readonly SafeTokenService _safeTokens;
 
-    public TokensController(TokenService tokens) => _tokens = tokens;
+    public TokensController(TokenService tokens, SafeTokenService safeTokens)
+    {
+        _tokens = tokens;
+        _safeTokens = safeTokens;
+    }
 
     /// <summary>
     /// Вразливий випуск токена. isolation: ReadCommitted | RepeatableRead.
@@ -63,5 +68,40 @@ public class TokensController : ControllerBase
     {
         await _tokens.ResetAsync(userId, ct);
         return Ok(new { userId, activeTokens = await _tokens.CountActiveAsync(userId, ct) });
+    }
+
+    /// <summary>
+    /// Захищений випуск токена: Serializable + повторні спроби.
+    /// 200 - випущено, 400 - квоту вичерпано, 409 - не вдалося після всіх повторів.
+    /// </summary>
+    [HttpPost("{userId:int}")]
+    public async Task<IActionResult> Issue(
+        int userId, [FromQuery] int delayMs = 2000, CancellationToken ct = default)
+    {
+        delayMs = Math.Clamp(delayMs, 0, 10_000);
+
+        var result = await _safeTokens.IssueAsync(userId, delayMs, ct);
+
+        return result.Status switch
+        {
+            IssueStatus.Issued => Ok(new
+            {
+                message = "Token issued",
+                tokenId = result.TokenId,
+                attempts = result.Attempts
+            }),
+            IssueStatus.QuotaExceeded => BadRequest(new
+            {
+                error = "Active token quota exceeded",
+                activeTokens = result.ActiveSeen,
+                attempts = result.Attempts
+            }),
+            IssueStatus.Busy => Conflict(new
+            {
+                error = "Concurrent conflict, please retry",
+                attempts = result.Attempts
+            }),
+            _ => NotFound(new { error = "User not found" })
+        };
     }
 }
