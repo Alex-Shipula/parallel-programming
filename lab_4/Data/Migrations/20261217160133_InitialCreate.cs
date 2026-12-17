@@ -126,11 +126,23 @@ namespace Lab4.Api.Data.Migrations
                 table: "Users",
                 column: "Username",
                 unique: true);
+
+                // Розширення для діагностики фізичних версій рядків (heap_page_items, get_raw_page)
+            migrationBuilder.Sql("CREATE EXTENSION IF NOT EXISTS pageinspect;");
+
+                // HasData вставляє явні Id, але не рухає identity-послідовності.
+                // Без цього перший новий запис отримав би Id = 1 і впав би на дублікаті ключа.
+            migrationBuilder.Sql(
+                "SELECT setval(pg_get_serial_sequence('\"Users\"', 'Id'), (SELECT MAX(\"Id\") FROM \"Users\"));");
+            migrationBuilder.Sql(
+                "SELECT setval(pg_get_serial_sequence('\"Accounts\"', 'Id'), (SELECT MAX(\"Id\") FROM \"Accounts\"));");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("DROP EXTENSION IF EXISTS pageinspect;");
+            
             migrationBuilder.DropTable(
                 name: "ApiTokens");
 
