@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: pg-lab4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: lab4pass
+      POSTGRES_DB: lab4
+    ports:
+      - "5432:5432"
+    command:
+      - "postgres"
+      - "-c"
+      - "deadlock_timeout=1s"
+      - "-c"
+      - "log_lock_waits=on"
+      - "-c"
+      - "log_min_messages=info"
+      - "-c"
+      - "max_connections=200"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

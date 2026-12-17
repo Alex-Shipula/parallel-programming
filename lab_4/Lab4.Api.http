@@ -1,0 +1,6 @@
+@Lab4.Api_HostAddress = http://localhost:5108
+
+GET {{Lab4.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
