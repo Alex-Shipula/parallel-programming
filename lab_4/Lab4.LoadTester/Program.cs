@@ -23,6 +23,13 @@ using var http = new HttpClient(handler)
     Timeout = TimeSpan.FromSeconds(60)
 };
 
+// Якщо задано --scenario, запускаємо сценарії Завдання 2 і виходимо
+if (opts.TryGetValue("scenario", out var scenario))
+{
+    await TransferScenarios.RunAsync(scenario, http, opts);
+    return;
+}
+
 var path = mode == "safe"
     ? $"tokens/{userId}"
     : $"tokens/vulnerable/{userId}?isolation={isolation}&delayMs={delayMs}";
