@@ -80,7 +80,7 @@ public sealed class PriorityTaskDispatcher
         {
             TaskPriority.High => _high,
             TaskPriority.Normal => _normal,
-            _ => _low
+            TaskPriority.Low => _low
         };
     }
 
