@@ -8,7 +8,7 @@ public static class TransferScenarios
     public static async Task RunAsync(string scenario, HttpClient http, Dictionary<string, string> opts)
     {
         var count = int.Parse(opts.GetValueOrDefault("count", "10"));
-        var hold  = int.Parse(opts.GetValueOrDefault("hold", "6000"));
+        var hold = int.Parse(opts.GetValueOrDefault("hold", "6000"));
         var delay = int.Parse(opts.GetValueOrDefault("delay", "1500"));
 
         await http.PostAsync("accounts/reset", null);
@@ -20,27 +20,62 @@ public static class TransferScenarios
         switch (scenario)
         {
             case "race":
-            {
-                // Два одночасні списання по 800 з рахунку, на якому 1000
-                var path = $"transfers/vulnerable?mode=race&from=1&to=2&amount=800&delayMs={delay}";
-                PrintReplies(await BurstAsync(http, new[] { path, path }));
-                break;
-            }
+                {
+                    // Два одночасні списання по 800 з рахунку, на якому 1000
+                    var path = $"transfers/vulnerable?mode=race&from=1&to=2&amount=800&delayMs={delay}";
+                    PrintReplies(await BurstAsync(http, new[] { path, path }));
+                    break;
+                }
             case "audit":
-            {
-                // Вразливий переказ тримає FOR UPDATE, а аудит чекає
-                var path = $"transfers/vulnerable?mode=forupdate&from=1&to=2&amount=100&delayMs={hold}";
-                await AuditProbeAsync(http, path);
-                break;
-            }
+                {
+                    // Вразливий переказ тримає FOR UPDATE, а аудит чекає
+                    var path = $"transfers/vulnerable?mode=forupdate&from=1&to=2&amount=100&delayMs={hold}";
+                    await AuditProbeAsync(http, path);
+                    break;
+                }
             case "deadlock":
-            {
-                // Зустрічні перекази A->B та B->A
-                var ab = $"transfers/vulnerable?mode=deadlock&from=1&to=2&amount=10&delayMs={delay}";
-                var ba = $"transfers/vulnerable?mode=deadlock&from=2&to=1&amount=10&delayMs={delay}";
-                PrintReplies(await BurstAsync(http, new[] { ab, ba }));
-                break;
-            }
+                {
+                    // Зустрічні перекази A->B та B->A
+                    var ab = $"transfers/vulnerable?mode=deadlock&from=1&to=2&amount=10&delayMs={delay}";
+                    var ba = $"transfers/vulnerable?mode=deadlock&from=2&to=1&amount=10&delayMs={delay}";
+                    PrintReplies(await BurstAsync(http, new[] { ab, ba }));
+                    break;
+                }
+            case "safe-withdraw":
+                {
+                    // Тест 1: N одночасних списань по 800 з одного рахунку
+                    var path = "transfers?from=1&to=2&amount=800&holdMs=100";
+                    PrintReplies(await BurstAsync(http, Enumerable.Repeat(path, count)));
+                    break;
+                }
+            case "audit-safe":
+                {
+                    // Тест 2: переказ тримає замок, аудит має пройти миттєво
+                    await AuditProbeAsync(http, $"transfers?from=1&to=2&amount=100&holdMs={hold}");
+                    break;
+                }
+            case "safe-deadlock":
+                {
+                    // Тест 3: зустрічні перекази A<->B (за замовчуванням 100 запитів)
+                    var n = opts.ContainsKey("count") ? count : 100;
+                    var paths = Enumerable.Range(0, n).Select(i => i % 2 == 0
+                        ? "transfers?from=1&to=2&amount=1"
+                        : "transfers?from=2&to=1&amount=1");
+                    PrintReplies(await BurstAsync(http, paths));
+                    break;
+                }
+            case "safe-timeout":
+                {
+                    // Тест 4: перший переказ тримає замок довше за lock_timeout (3 с)
+                    var first = PostAsync(http, $"transfers?from=1&to=2&amount=100&holdMs={hold}");
+                    await Task.Delay(500);
+                    var second = await PostAsync(http, "transfers?from=1&to=2&amount=100");
+                    Console.WriteLine("Другий запит (чекає замок довше за lock_timeout):");
+                    PrintReplies(new[] { second });
+                    Console.WriteLine("Перший запит:");
+                    PrintReplies(new[] { await first });
+                    break;
+                }
             default:
                 Console.WriteLine("Невідомий сценарій");
                 return;

@@ -78,7 +78,6 @@ public class TransfersController : ControllerBase
         TransferStatus.InsufficientFunds => BadRequest(new { error = r.Message, balanceSeen = r.FromBalance }),
         TransferStatus.NotFound => NotFound(new { error = r.Message }),
         TransferStatus.Deadlock => Conflict(new { error = "Deadlock detected (40P01)", detail = r.Message }),
-        _ => StatusCode(StatusCodes.Status500InternalServerError),
         TransferStatus.LockTimeout => LockTimeoutResponse(r),
         _ => StatusCode(StatusCodes.Status500InternalServerError)
     };
