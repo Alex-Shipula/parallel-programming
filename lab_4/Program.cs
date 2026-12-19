@@ -17,6 +17,7 @@ builder.Services.AddScoped<Lab4.Api.Services.SafeTokenService>();
 
 builder.Services.AddScoped<Lab4.Api.Services.AccountService>();
 builder.Services.AddScoped<Lab4.Api.Services.VulnerableTransferService>();
+builder.Services.AddScoped<Lab4.Api.Services.SafeTransferService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
